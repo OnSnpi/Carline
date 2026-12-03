@@ -1628,7 +1628,6 @@
             CONFIG.physics.minSpeed,
             Math.min(maxAllowed, nextTarget)
           );
-          triggerHaptic("light");
         }
       }
     });
@@ -2084,16 +2083,25 @@
     document.getElementById("btnWinBoard").addEventListener("click", () => {
       if (performance.now() - state.modalOpenedAt < CONFIG.ui.modalGuardMs) return;
       state.phase = "demo";
+      state.hasMoves = false;
+      state.sparks = [];
+      state.car.finished = false;
       state.car.lapsCompleted = 0;
+      state.car.lapProgress = 0;
       state.car.offTrackCount = 0;
       state.car.phase = "driving";
       state.car.visible = true;
       state.car.driftAngle = 0;
+      state.car.targetSpeed = CONFIG.physics.autoCruiseMax;
+      state.ghostCar = Engine.createCarState();
       renderStatusActionSlot();
+      setStatus(null, "default", 0);
       updateHud();
+      renderCanvas(0.016);
+      persistSession();
       closeModal();
     });
-
+    
     document.getElementById("btnWinAgain").addEventListener("click", () => {
       if (performance.now() - state.modalOpenedAt < CONFIG.ui.modalGuardMs) return;
       closeModal();
