@@ -1656,6 +1656,7 @@
   }
 
   function closeModal() {
+    state.suppressClickUntil = performance.now() + 400;
     dom.modalBackdrop.classList.remove("open");
     dom.modalCard.innerHTML = "";
   }
@@ -2080,10 +2081,14 @@
 
     dom.modalBackdrop.classList.add("open");
 
-    document.getElementById("btnWinBoard").addEventListener("click", () => {
+    document.getElementById("btnWinBoard").addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
       if (performance.now() - state.modalOpenedAt < CONFIG.ui.modalGuardMs) return;
       state.phase = "demo";
       state.hasMoves = false;
+      state.manualPointerId = null;
+      state.manualLastX = null;
       state.sparks = [];
       state.car.finished = false;
       state.car.lapsCompleted = 0;
@@ -2094,12 +2099,12 @@
       state.car.driftAngle = 0;
       state.car.targetSpeed = CONFIG.physics.autoCruiseMax;
       state.ghostCar = Engine.createCarState();
+      closeModal();
       renderStatusActionSlot();
       setStatus(null, "default", 0);
       updateHud();
       renderCanvas(0.016);
       persistSession();
-      closeModal();
     });
     
     document.getElementById("btnWinAgain").addEventListener("click", () => {
@@ -2166,6 +2171,10 @@
             }
           }
         });
+
+        if (state.phase !== "racing" || dom.modalBackdrop.classList.contains("open")) {
+          return global.requestAnimationFrame(gameLoop);
+        }
 
         spawnDriftSparks(state.car);
         if (state.car.phase === "driving" && state.car.gripLoadRatio > 0.86) {
