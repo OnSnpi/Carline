@@ -2013,11 +2013,33 @@
       state.profile.masterWins += 1;
     }
     const unlockedItems = refreshUnlocks();
+    const finalRaceTimeSec = state.raceElapsedSec;
+    const finalOffTrackCount = state.car.offTrackCount;
+
+    state.phase = "demo";
+    state.hasMoves = false;
+    state.manualPointerId = null;
+    state.manualLastX = null;
+    state.sparks = [];
+    state.car.finished = false;
+    state.car.lapsCompleted = 0;
+    state.car.lapProgress = 0;
+    state.car.offTrackCount = 0;
+    state.car.phase = "driving";
+    state.car.visible = true;
+    state.car.driftAngle = 0;
+    state.car.targetSpeed = CONFIG.physics.autoCruiseMax;
+    state.ghostCar = Engine.createCarState();
+
     updateEngineSound(null, false);
     playWinSound();
     triggerHaptic("light");
+    renderStatusActionSlot();
+    setStatus(null, "default", 0);
     updateHud();
+    renderCanvas(0.016);
     persistProfile();
+    persistSession();
 
     state.modalOpenedAt = performance.now();
     const unlockBannerHtml =
@@ -2055,7 +2077,7 @@
 
       <div class="stats-grid-4">
         <div>
-          <div class="stat-cell-val">${formatSec(state.raceElapsedSec)}</div>
+          <div class="stat-cell-val">${formatSec(finalRaceTimeSec)}</div>
           <div class="stat-cell-lbl">${getText(state.lang, "winStatTime")}</div>
         </div>
         <div>
@@ -2063,7 +2085,7 @@
           <div class="stat-cell-lbl">${getText(state.lang, "winStatTarget")}</div>
         </div>
         <div>
-          <div class="stat-cell-val">${state.car.offTrackCount}</div>
+          <div class="stat-cell-val">${finalOffTrackCount}</div>
           <div class="stat-cell-lbl">${getText(state.lang, "winStatExits")}</div>
         </div>
         <div>
@@ -2085,26 +2107,7 @@
       ev.preventDefault();
       ev.stopPropagation();
       if (performance.now() - state.modalOpenedAt < CONFIG.ui.modalGuardMs) return;
-      state.phase = "demo";
-      state.hasMoves = false;
-      state.manualPointerId = null;
-      state.manualLastX = null;
-      state.sparks = [];
-      state.car.finished = false;
-      state.car.lapsCompleted = 0;
-      state.car.lapProgress = 0;
-      state.car.offTrackCount = 0;
-      state.car.phase = "driving";
-      state.car.visible = true;
-      state.car.driftAngle = 0;
-      state.car.targetSpeed = CONFIG.physics.autoCruiseMax;
-      state.ghostCar = Engine.createCarState();
       closeModal();
-      renderStatusActionSlot();
-      setStatus(null, "default", 0);
-      updateHud();
-      renderCanvas(0.016);
-      persistSession();
     });
     
     document.getElementById("btnWinAgain").addEventListener("click", () => {
