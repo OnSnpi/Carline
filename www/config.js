@@ -204,7 +204,10 @@
         confirmNewTitle: "Zahájit novou trať?",
         confirmNewBody: "Máte rozjetý závod. Chcete zahodit aktuální dráhu a nakreslit novou?",
         btnCancel: "Zrušit",
-        btnConfirmYes: "Ano, nová trať"
+        btnConfirmYes: "Ano, nová trať",
+        pauseTitle: "Závod pozastaven",
+        pauseBody: "Hra byla pozastavena při přechodu na pozadí. Připravte si prst a pokračujte v jízdě.",
+        btnResumeRace: "▶ Pokračovat"
       },
       en: {
         winsLabel: "Wins",
@@ -319,7 +322,10 @@
         confirmNewTitle: "Start a new track?",
         confirmNewBody: "You have an active race in progress. Discard this track and draw a new one?",
         btnCancel: "Cancel",
-        btnConfirmYes: "Yes, new track"
+        btnConfirmYes: "Yes, new track",
+        pauseTitle: "Race Paused",
+        pauseBody: "The game was paused while in the background. Get ready and resume driving.",
+        btnResumeRace: "▶ Resume"
       }
     }
   };
