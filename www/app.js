@@ -31,7 +31,8 @@
     statusTimeoutId: null,
     lastFrameTime: 0,
     lastHapticMs: 0,
-    audioEngine: null
+    audioEngine: null,
+    isAppPaused: false
   };
 
   const dom = {
@@ -284,6 +285,30 @@
 
   function playWinSound() {
     playOneShotTone(523.25, 783.99, 0.22, 0.08, "triangle");
+  }
+
+  function suspendAudioEngine() {
+    if (!state.audioEngine) return;
+    try {
+      const ctx = state.audioEngine.ctx;
+      const t = ctx.currentTime;
+      state.audioEngine.masterGain.gain.cancelScheduledValues(t);
+      state.audioEngine.masterGain.gain.setValueAtTime(0.0001, t);
+      state.audioEngine.screechGain.gain.cancelScheduledValues(t);
+      state.audioEngine.screechGain.gain.setValueAtTime(0.0001, t);
+      if (ctx.state === "running") {
+        ctx.suspend().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function resumeAudioEngine() {
+    if (!state.settings.sound || !state.audioEngine) return;
+    try {
+      if (state.audioEngine.ctx.state === "suspended") {
+        state.audioEngine.ctx.resume().catch(() => {});
+      }
+    } catch (_) {}
   }
 
   async function triggerHaptic(styleName) {
@@ -1653,12 +1678,89 @@
 
     dom.canvas.addEventListener("pointerup", handlePointerRelease);
     dom.canvas.addEventListener("pointercancel", handlePointerRelease);
+
+    function handleAppBackground() {
+      if (state.isAppPaused) return;
+      state.isAppPaused = true;
+      state.lastFrameTime = 0;
+      state.manualPointerId = null;
+      state.manualLastX = null;
+      state.drawingPointerId = null;
+      suspendAudioEngine();
+      if (state.phase === "demo" || state.phase === "racing") {
+        persistSession();
+      }
+    }
+
+    function handleAppForeground() {
+      if (!state.isAppPaused) return;
+      state.isAppPaused = false;
+      state.lastFrameTime = 0;
+      resumeAudioEngine();
+
+      if (state.phase === "racing" && !dom.modalBackdrop.classList.contains("open")) {
+        openPauseModal();
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        handleAppBackground();
+      } else {
+        handleAppForeground();
+      }
+    });
+
+    global.addEventListener("blur", handleAppBackground);
+    global.addEventListener("pagehide", handleAppBackground);
+    global.addEventListener("focus", () => {
+      if (!document.hidden) {
+        handleAppForeground();
+      }
+    });
+    global.addEventListener("pageshow", () => {
+      if (!document.hidden) {
+        handleAppForeground();
+      }
+    });
+
+    const capApp = global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.App;
+    if (capApp && typeof capApp.addListener === "function") {
+      try {
+        capApp.addListener("appStateChange", (appState) => {
+          if (appState && appState.isActive === false) {
+            handleAppBackground();
+          } else {
+            handleAppForeground();
+          }
+        });
+      } catch (_) {}
+    }
   }
 
   function closeModal() {
     state.suppressClickUntil = performance.now() + 400;
     dom.modalBackdrop.classList.remove("open");
     dom.modalCard.innerHTML = "";
+  }
+
+  function openPauseModal() {
+    state.modalOpenedAt = performance.now();
+    dom.modalCard.innerHTML = `
+      <h2 class="modal-title">${getText(state.lang, "pauseTitle")}</h2>
+      <div class="guide-box gray" style="margin:0; text-align:center;">${getText(state.lang, "pauseBody")}</div>
+      <button id="btnResumeRace" class="modal-full-btn" type="button">${getText(state.lang, "btnResumeRace")}</button>
+    `;
+    dom.modalBackdrop.classList.add("open");
+
+    document.getElementById("btnResumeRace").addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (performance.now() - state.modalOpenedAt < CONFIG.ui.modalGuardMs) return;
+      state.lastFrameTime = 0;
+      resumeAudioEngine();
+      closeModal();
+    });
   }
 
   function openRaceViewSelectModal() {
@@ -2118,6 +2220,13 @@
   }
 
   function gameLoop(now) {
+    if (state.isAppPaused || document.hidden) {
+      state.lastFrameTime = 0;
+      updateEngineSound(null, false);
+      global.requestAnimationFrame(gameLoop);
+      return;
+    }
+
     if (!state.lastFrameTime) {
       state.lastFrameTime = now;
     }
